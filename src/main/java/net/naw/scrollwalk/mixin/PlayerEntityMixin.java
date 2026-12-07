@@ -16,18 +16,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class PlayerEntityMixin {
 
     // Used to calculate km/h from position delta
-    @Unique private Vec3 previousPosition = null;
-    @Unique private double smoothKmh = 0.0;
+    @Unique private Vec3 previousPosition;
+    @Unique private double smoothKmh;
     // Tracks whether the speedometer was visible last tick so we can clear it when disabled
-    @Unique private boolean lastWasVisible = false;
+    @Unique private boolean lastWasVisible;
 
     // Morphling compat — cached via reflection so we don't do Class.forName every tick
-    @Unique private static Class<?> morphStateClass = null;
-    @Unique private static boolean morphlingChecked = false;
+    @Unique private static Class<?> morphStateClass;
+    @Unique private static boolean morphlingChecked;
 
     @Inject(method = "tick", at = @At("HEAD"))
     private void onTick(CallbackInfo ci) {
-        Player player = (Player) (Object) this;
+        Player player = Player.class.cast(this);
 
         var attribute = player.getAttribute(Attributes.MOVEMENT_SPEED);
         if (attribute == null) return;
@@ -67,28 +67,28 @@ public class PlayerEntityMixin {
         boolean shouldShow = ScrollWalk.config.showSpeedometer;
         if (shouldShow) {
             Vec3 currentPosition = new Vec3(player.getX(), player.getY(), player.getZ());
-            if (previousPosition != null) {
-                double deltaX = currentPosition.x - previousPosition.x;
-                double deltaZ = currentPosition.z - previousPosition.z;
+            if (this.previousPosition != null) {
+                double deltaX = currentPosition.x - this.previousPosition.x;
+                double deltaZ = currentPosition.z - this.previousPosition.z;
                 // Convert blocks/tick to km/h (20 ticks/sec * 3.6)
-                smoothKmh = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ) * 20 * 3.6;
+                this.smoothKmh = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ) * 20 * 3.6;
             }
-            previousPosition = currentPosition;
+            this.previousPosition = currentPosition;
 
-            String state = player.isSprinting() ? "Sprinting" : (player.isCrouching() ? "Sneaking" : "Walking");
+            String state = player.isSprinting() ? "Sprinting" : player.isCrouching() ? "Sneaking" : "Walking";
             int tempColor = 0xFFFFFF;
-            if (smoothKmh > 30) tempColor = 0xFF5555;
-            else if (smoothKmh > 20) tempColor = 0xFFFF55;
+            if (this.smoothKmh > 30) tempColor = 0xFF5555;
+            else if (this.smoothKmh > 20) tempColor = 0xFFFF55;
             final int finalColor = tempColor;
             // Display multiplier is currentSpeed * 10 so 0.1 shows as 1.0x, 0.05 shows as 0.5x etc
             double displayMultiplier = ScrollWalk.currentSpeed * 10;
-            String content = String.format("Speed: %.1fx | %.1f km/h (%s)", displayMultiplier, smoothKmh, state);
+            String content = String.format("Speed: %.1fx | %.1f km/h (%s)", displayMultiplier, this.smoothKmh, state);
             player.sendOverlayMessage(Component.literal(content).withStyle(style -> style.withColor(finalColor)));
-            lastWasVisible = true;
-        } else if (lastWasVisible) {
+            this.lastWasVisible = true;
+        } else if (this.lastWasVisible) {
             // Clear the action bar message when speedometer is turned off
             player.sendOverlayMessage(Component.literal(""));
-            lastWasVisible = false;
+            this.lastWasVisible = false;
         }
     }
 }
