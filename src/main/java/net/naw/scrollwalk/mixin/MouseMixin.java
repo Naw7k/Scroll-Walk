@@ -1,8 +1,8 @@
 package net.naw.scrollwalk.mixin;
 
+import net.minecraft.client.Minecraft;
 import net.naw.scrollwalk.ScrollWalk;
 import net.minecraft.client.MouseHandler;
-import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -24,9 +24,8 @@ public class MouseMixin {
             return;
         }
 
-        // 2. Check if Alt is held using GLFW (Matches your old project)
-        boolean isAltDown = GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_LEFT_ALT) == GLFW.GLFW_PRESS ||
-                GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_RIGHT_ALT) == GLFW.GLFW_PRESS;
+        // 2. Check if Alt is held
+        boolean isAltDown = Minecraft.getInstance().hasAltDown();
 
         // Only process scroll if Alt is being held
         if (isAltDown) {
